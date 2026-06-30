@@ -1,0 +1,687 @@
+{
+  "name": "My workflow 4",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an ATS (Applicant Tracking System).\n\nAnalyze the following CV against the provided Job Description.\n\nCV:\n\n{{ $json.text }}\n\n---------------------------------------\n\nJob Description:\n\n{{ $('On form submission').item.json.jobDescription }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Senior HR Manager and ATS expert.\n\nYour task is to compare the candidate CV with the Job Description.\n\nEvaluate:\n\n- Education\n- Professional Experience\n- Projects\n- Technical Skills\n- Communication\n- Overall Match\n\nRules:\n\n- Return ONLY valid JSON.\n- No markdown.\n- No explanation.\n- Match Score must be between 0 and 100.\n- Candidate Score must be between 0 and 100.\n\nStatus Rules:\n\n- Match Score >= 80 → Interview\n- Match Score 60-79 → Review\n- Match Score < 60 → Rejected\n\nLevel must be one of:\n\nFresh Graduate\nJunior\nJunior+\nMid-Level\nSenior\n\n{\n  \"candidate_score\": 0,\n  \"match_score\": 0,\n  \"level\": \"\",\n  \"status\": \"\",\n  \"recommendation\": \"\",\n  \"matched_skills\": [],\n  \"missing_skills\": [],\n  \"strengths\": [],\n  \"weaknesses\": [],\n  \"suitable_roles\": [],\n  \"interview_questions\": []\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        144,
+        0
+      ],
+      "id": "270b55ba-22f7-4a23-9a49-107b19efbca0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "google/gemini-2.5-flash-lite"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "56f73d35-d598-4fc3-b5ed-99b8fbdfbdfa",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "qs7AEzU0VyhkeeyH",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04b2ef73-31bf-4d6a-90e2-bd88a4c36053",
+              "name": "status",
+              "value": "Interview",
+              "type": "string"
+            },
+            {
+              "id": "ba9ab181-f59d-412b-b07b-8ff4d9b8a17a",
+              "name": "message",
+              "value": "Candidate accepted for interview.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        -64
+      ],
+      "id": "aa8371a1-f902-46a0-b5a1-fe3f895139bb",
+      "name": "Interview Result"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "abc6b4d9-ef12-4923-8506-f1c52e535f49",
+              "name": "status",
+              "value": "Rejected",
+              "type": "string"
+            },
+            {
+              "id": "1d2ffacc-a0f3-4c14-b9e6-d0084a0e74f9",
+              "name": "message",
+              "value": "Candidate needs more experience.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        112
+      ],
+      "id": "8d9fc7a8-acfd-4af5-a8bd-9dd146aaec2c",
+      "name": "Rejected Result"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Upload_CV",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c7d32740-1336-4b93-995d-fa91ee7ed7f8",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "formTitle": "AI CV Screening System",
+        "formDescription": "Upload your CV and our AI will analyze it automatically.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Upload CV",
+              "fieldType": "file",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "jobDescription",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -192,
+        0
+      ],
+      "id": "ff4eb4b9-02ff-41f4-aa16-547ed42d644e",
+      "name": "On form submission",
+      "webhookId": "db98938c-2eaf-44cf-8ca3-cf7fd592b1e6"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "Application Screening Result - Interview",
+        "message": "=<h2 style=\"color:#28a745;\">🎉 Congratulations!</h2>\n\n<p>Hello <b>{{ $('On form submission').item.json[\"Full Name\"] }}</b>,</p>\n\n<p>\nWe are pleased to inform you that your application has successfully passed our AI-powered screening process.\n</p>\n\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td><b>Match Score</b></td>\n<td>{{ $('Save Interview Candidate').item.json[\"Match Score\"] }}</td>\n</tr>\n\n<tr>\n<td><b>Candidate Score</b></td>\n<td>{{ $('Save Interview Candidate').item.json[\"Candidate Score\"] }}</td>\n</tr>\n\n<tr>\n<td><b>Level</b></td>\n<td>{{ $('Save Interview Candidate').item.json.Level }}</td>\n</tr>\n\n<tr>\n<td><b>Status</b></td>\n<td style=\"color:green;\"><b>{{ $('Save Interview Candidate').item.json.Status }}</b></td>\n</tr>\n</table>\n\n<br>\n\n<p>\nOur HR team will contact you soon to arrange the next interview stage.\n</p>\n\n<hr>\n\n<p>\nBest Regards,<br>\n<b>AI Recruitment Team</b>\n</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        -64
+      ],
+      "id": "e572229e-0f1e-417f-8551-28bc29312610",
+      "name": "Send Interview Email",
+      "webhookId": "d8d3fbac-4c3c-4f14-a5e4-fa7b19820c78",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2boyhfZ3gA1lmr74",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "abodkilani4@gmail.com",
+        "subject": "Application Screening Result",
+        "message": "=<h2 style=\"color:#dc3545;\">Application Update</h2>\n\n<p>Hello <b>{{ $('On form submission').item.json[\"Full Name\"] }}</b>,</p>\n\n<p>\nThank you for applying to our company.\n</p>\n\n<p>\nAfter reviewing your application through our AI-powered screening process, we have decided not to proceed with your application at this stage.\n</p>\n\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr>\n<td><b>Match Score</b></td>\n<td>{{ $('Save Rejected Candidate').item.json[\"Match Score\"] }}</td>\n</tr>\n\n<tr>\n<td><b>Candidate Score</b></td>\n<td>{{ $('Save Rejected Candidate').item.json[\"Candidate Score\"] }}</td>\n</tr>\n\n<tr>\n<td><b>Level</b></td>\n<td>{{ $('Save Rejected Candidate').item.json.Level }}</td>\n</tr>\n\n<tr>\n<td><b>Status</b></td>\n<td style=\"color:red;\"><b>{{ $('Save Rejected Candidate').item.json.Status }}</b></td>\n</tr>\n</table>\n\n<p>\nAlthough you were not selected for this position, we appreciate your interest in joining our company. We encourage you to apply again for future opportunities that match your skills and experience.\n</p>\n\n<hr>\n\n<p>\nBest Regards,<br>\n<b>AI Recruitment Team</b>\n</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        112
+      ],
+      "id": "787efe8c-9900-4026-9e94-ed11a7f50cc8",
+      "name": "Send Rejection Email",
+      "webhookId": "d8d3fbac-4c3c-4f14-a5e4-fa7b19820c78",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "2boyhfZ3gA1lmr74",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let text = $json.output;\n\ntext = text\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nconst start = text.indexOf(\"{\");\nconst end = text.lastIndexOf(\"}\");\n\nif (start === -1 || end === -1) {\n  throw new Error(\"No JSON found in AI response\");\n}\n\nconst ai = JSON.parse(text.substring(start, end + 1));\n\nreturn [\n  {\n    json: {\n      ...$('On form submission').item.json,\n      ...ai,\n      score: ai.total_score ?? ai.score\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "0ee1d971-f33d-43cc-81ce-ca76ca57a696",
+      "name": "Parse AI Response"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\n\nconst score = item.candidate_score;\n\nlet level;\n\nif (score < 50) {\n  level = \"Fresh Graduate\";\n} else if (score < 70) {\n  level = \"Junior\";\n} else if (score < 85) {\n  level = \"Junior+\";\n} else if (score < 95) {\n  level = \"Mid-Level\";\n} else {\n  level = \"Senior\";\n}\n\nreturn [\n  {\n    json: {\n      ...item,\n      level\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        0
+      ],
+      "id": "e0af04bd-bbbb-4d71-8b59-51ecf48926af",
+      "name": "Calculate Scores & Level"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1GdihVHed0IthbTiA3KI8uToY0Wgx6Czh3LT_4T0TN6Q",
+          "mode": "list",
+          "cachedResultName": "AI Recruitment Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GdihVHed0IthbTiA3KI8uToY0Wgx6Czh3LT_4T0TN6Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GdihVHed0IthbTiA3KI8uToY0Wgx6Czh3LT_4T0TN6Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $json['Full Name'] }}",
+            "Email": "={{ $json.Email }}",
+            "Candidate Score": "={{ $json.candidate_score }}",
+            "Match Score": "={{ $json.match_score }}",
+            "Level": "={{ $json.level }}",
+            "Status": "={{ $json.status }}",
+            "Recommendation": "={{ $json.recommendation }}",
+            "Matched Skills\n": "={{ $json.matched_skills.join(\", \") }}",
+            "Missing Skills": "={{ $json.missing_skills.join(\", \") }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Candidate Score",
+              "displayName": "Candidate Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Level",
+              "displayName": "Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Matched Skills\n",
+              "displayName": "Matched Skills\n",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Missing Skills",
+              "displayName": "Missing Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        -64
+      ],
+      "id": "e317c32f-1f6e-42d4-92d9-340367935283",
+      "name": "Save Interview Candidate",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0867RMOojc6qHVU7",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1GdihVHed0IthbTiA3KI8uToY0Wgx6Czh3LT_4T0TN6Q",
+          "mode": "list",
+          "cachedResultName": "AI Recruitment Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GdihVHed0IthbTiA3KI8uToY0Wgx6Czh3LT_4T0TN6Q/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GdihVHed0IthbTiA3KI8uToY0Wgx6Czh3LT_4T0TN6Q/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('On form submission').item.json[\"Full Name\"] }}",
+            "Email": "={{ $('On form submission').item.json.Email }}",
+            "Candidate Score": "={{ $('Rejected Result').item.json.candidate_score }}",
+            "Match Score": "={{ $('Rejected Result').item.json.match_score }}",
+            "Level": "={{ $('Rejected Result').item.json.level }}",
+            "Status": "={{ $('Rejected Result').item.json.status }}",
+            "Recommendation": "={{ $('Rejected Result').item.json.recommendation }}",
+            "Submitted At": "={{ $('On form submission').item.json.submittedAt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Candidate Score",
+              "displayName": "Candidate Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Level",
+              "displayName": "Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Submitted At",
+              "displayName": "Submitted At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1136,
+        112
+      ],
+      "id": "03a1e486-7d34-4a78-bede-64a714c5b97e",
+      "name": "Save Rejected Candidate",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0867RMOojc6qHVU7",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bf836dd5-3fdc-4f59-a7b3-1545b68b5877",
+              "leftValue": "={{ $json.match_score }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        0
+      ],
+      "id": "c9da30a4-75f6-4a1c-909d-e985c522cea0",
+      "name": "Interview Decision"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected Result": {
+      "main": [
+        [
+          {
+            "node": "Save Rejected Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview Result": {
+      "main": [
+        [
+          {
+            "node": "Save Interview Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Interview Email": {
+      "main": [
+        []
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Calculate Scores & Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Scores & Level": {
+      "main": [
+        [
+          {
+            "node": "Interview Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Interview Candidate": {
+      "main": [
+        [
+          {
+            "node": "Send Interview Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Rejected Candidate": {
+      "main": [
+        [
+          {
+            "node": "Send Rejection Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interview Decision": {
+      "main": [
+        [
+          {
+            "node": "Interview Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "788afc18-e49a-41ee-b624-6f46c7bef90f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "326ca132c33cc8a0d9832ac50f8b641ede7050c556798d2051fd0542c33cdd76"
+  },
+  "nodeGroups": [],
+  "id": "mPR6WpxOJmbEk9pn",
+  "tags": []
+}
